@@ -3,7 +3,6 @@
 # PHP Pay by square
 
 Umožňuje vytvárať jednoduché QR kódy pre slovenské platby Pay by square. Len prekopírujete na PHP hosting a máte hotovo :)
-
 Vyskúšajte [interaktívne demo](https://qr.slada.sk/).
 
 
