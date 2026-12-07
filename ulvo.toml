@@ -1,0 +1,6 @@
+project = "sipsys"
+
+[service.bysquare]
+build = "."
+port = 80
+health = "/"
