@@ -16,3 +16,7 @@ RUN mkdir -p /tmp/phpqrcode/cache /tmp/phpqrcode/log && \
 RUN { echo 'display_errors=Off'; \
       echo 'log_errors=On'; \
     } > /usr/local/etc/php/conf.d/zz-bysquare.ini
+# No access log: the QR query carries an IBAN, an amount and a recipient name,
+# which must not end in the container log. Errors still go to the error log.
+RUN a2disconf other-vhosts-access-log \
+    && sed -i 's|^\s*CustomLog .*|CustomLog /dev/null combined|' /etc/apache2/sites-available/000-default.conf
