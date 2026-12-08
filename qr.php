@@ -1,5 +1,13 @@
 <?php
 
+// Ends the request with an HTTP error status and a short plain text body,
+// so callers can tell an error from an image.
+function fail($status, $message) {
+	http_response_code($status);
+	header('Content-Type: text/plain; charset=utf-8');
+	echo $message;
+	exit;
+}
 
 /***************************************************************************************
 *    Title: How do I remove accents from characters in a PHP string?
@@ -119,7 +127,7 @@ function remove_accents($string) {
 // reject arrays like ?price[]=1
 foreach ($_GET as $value)
 	if (!is_string($value))
-		die('parameters must not be arrays');
+		fail(400, 'parameters must not be arrays');
 
 
 // price in format with max 2 decimal places
@@ -128,7 +136,7 @@ if (isset($_GET['price']))
 	$price = $_GET['price'];
 else
 	// fail
-	die('price is missing');
+	fail(400, 'price is missing');
 
 // payment note
 // Accents like č, š, ž, etc. are stripped
@@ -145,7 +153,7 @@ if (isset($_GET['iban']))
 	$iban = $_GET['iban'];
 else
 	// fail
-	die('iban is missing');
+	fail(400, 'iban is missing');
 
 // bank identifier code (BIC / swift)
 // example TATRSKBX
@@ -153,7 +161,7 @@ if (isset($_GET['swift']))
 	$swift = $_GET['swift'];
 else
 	// fail
-	die('swift is missing');
+	fail(400, 'swift is missing');
 
 // beneficiary name
 // required since PAY by square specifications 1.2.0
@@ -162,7 +170,7 @@ if (isset($_GET['recipient']) && $_GET['recipient'] !== '')
 	$recipient = $_GET['recipient'];
 else
 	// fail
-	die('recipient is missing');
+	fail(400, 'recipient is missing');
 
 // todays date in format yyyymmdd
 // example 20170101
@@ -244,7 +252,7 @@ $rules = array(
 );
 foreach ($rules as $rule)
 	if (!preg_match($rule[1], $rule[0]))
-		die($rule[2]);
+		fail(400, $rule[2]);
 
 
 
@@ -283,7 +291,8 @@ fwrite($p[0], $d);
 fclose($p[0]);
 $o = stream_get_contents($p[1]);
 fclose($p[1]);
-proc_close($x);
+if (proc_close($x) !== 0 || $o === false || $o === '')
+	fail(500, 'compression failed');
 $d = bin2hex("\x00\x00" . pack("v", strlen($d)) . $o);
 $b = "";
 for ($i = 0;$i < strlen($d);$i++) {
@@ -312,4 +321,14 @@ for ($i = 0;$i < $l;$i += 1) {
  *   Availability: https://github.com/t0k4rt/phpqrcode
 ***************************************************************************************/
 include('phpqrcode/qrlib.php');
+// QRcode::png prints headers and the image itself and swallows its own
+// exceptions, so buffer the output and check that an image came out.
+ob_start();
 QRcode::png($d, false, QR_ECLEVEL_L, $pixelsize, $pixelpadding);
+$png = ob_get_clean();
+if ($png === false || strncmp($png, "\x89PNG\r\n\x1a\n", 8) !== 0) {
+	header_remove('Content-type');
+	fail(500, 'QR generation failed');
+}
+header('Content-Type: image/png');
+echo $png;

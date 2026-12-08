@@ -203,8 +203,8 @@ class QrTestCase(unittest.TestCase):
 class ErrorTestCase(QrTestCase):
     def assertError(self, params, message):
         status, headers, body = get("/qr.php", params)
-        self.assertEqual(status, 200)
-        self.assertNotEqual(headers.get_content_type(), "image/png")
+        self.assertEqual(status, 400)
+        self.assertEqual(headers.get_content_type(), "text/plain")
         self.assertEqual(body.decode(), message)
 
 
@@ -367,6 +367,15 @@ class PayloadTest(QrTestCase):
         # the second request reads phpqrcode masks cached by the first one
         params = {**REQUIRED, "note": "cache test"}
         self.assertEqual(self.fetch_png(params)[0], self.fetch_png(params)[0])
+
+
+class NoWarningsTest(QrTestCase):
+    def test_body_starts_with_png_magic(self):
+        # regression: PHP deprecation text (printed before the image) used to break the PNG
+        # when the payload needed a bigger QR version, e.g. with a note and a large pixelsize
+        params = {**REQUIRED, "note": "uhrada faktury 2026001 - Klient s.r.o.", "pixelsize": "8"}
+        body, _ = self.fetch_png(params)
+        self.assertEqual(body[:8], b"\x89PNG\r\n\x1a\n")
 
 
 class ImageTest(QrTestCase):

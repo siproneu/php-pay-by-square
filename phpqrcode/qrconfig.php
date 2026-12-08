@@ -5,17 +5,13 @@
  * Config file, feel free to modify
  */
 
-    // Check if running in Docker container
-    $isDocker = file_exists('/.dockerenv') || (getenv('container') !== false);
+    // Cache and logs always live under the temp dir, never inside the code
+    // directory, which is not writable for the web server user (the old
+    // "/.dockerenv" check failed on Ulvo and put them there).
+    // The Dockerfile creates these directories for www-data.
     define('QR_CACHEABLE', true);                                                          // use cache - more disk reads but less CPU power, masks and format templates are stored there
-
-    if ($isDocker) {
-        define('QR_LOG_DIR', "/var/log/phpqrcode/");
-        define('QR_CACHE_DIR', '/tmp/phpqrcode/cache/');
-    } else {
-        define('QR_LOG_DIR', dirname(__FILE__).DIRECTORY_SEPARATOR);                                // default error logs dir
-        define('QR_CACHE_DIR', dirname(__FILE__).DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR);  // used when QR_CACHEABLE === true
-    }
+    define('QR_LOG_DIR', sys_get_temp_dir().DIRECTORY_SEPARATOR.'phpqrcode'.DIRECTORY_SEPARATOR.'log'.DIRECTORY_SEPARATOR);
+    define('QR_CACHE_DIR', sys_get_temp_dir().DIRECTORY_SEPARATOR.'phpqrcode'.DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR);  // used when QR_CACHEABLE === true
 
     define('QR_FIND_BEST_MASK', true);                                                          // if true, estimates best mask (spec. default, but extremally slow; set to false to significant performance boost but (propably) worst quality code
     define('QR_FIND_FROM_RANDOM', false);                                                       // if false, checks all masks available, otherwise value tells count of masks need to be checked, mask id are got randomly
