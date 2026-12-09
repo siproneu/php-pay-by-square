@@ -2,5 +2,7 @@ project = "sipsys"
 
 [service.bysquare]
 build = "."
+# Requests from the metrics (2026-12-09: CPU under 0.01, memory under 23M); no limit set.
+resources = { cpu_request = 0.01, memory_request = "64M" }
 port = 80
 health = "/"
